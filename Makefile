@@ -5,4 +5,7 @@ BIN=gitpol
 build:
 	${CC} ${CFLAGS} main.c -o ${BIN}
 
-all: build
+run: build
+	./gitpol
+
+all: run

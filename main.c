@@ -2,12 +2,18 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
+#include <pwd.h>
 
 bool dir_exists(char *path) {
 	if (path == NULL) return false;
 
 	struct stat s;
 	return stat(path, &s) == 0 && S_ISDIR(s.st_mode);
+}
+
+char *get_home_path() {
+	return getpwuid(getuid())->pw_dir;
 }
 
 bool check_git() {

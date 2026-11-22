@@ -1,21 +1,21 @@
 #include <stdio.h>
 #include <string.h>
 
-bool checkGit() {
+bool check_git() {
 
 }
 
-bool addGit(char **paths, size_t len) {
+bool add_git(char **paths, size_t len) {
 
 }
 
-bool removeGit(char **paths, size_t len) {
+bool remove_git(char **paths, size_t len) {
 
 }
 
-bool handleArgs(int argc, char **argv) {
+bool handle_args(int argc, char **argv) {
 	if (argc <= 1 || strcmp(argv[1], "check") == 0) {
-		return checkGit();
+		return check_git();
 	}
 
 	
@@ -25,7 +25,7 @@ bool handleArgs(int argc, char **argv) {
 			return false;
 		}
 
-		return addGit(argv + 2, argc - 2);
+		return add_git(argv + 2, argc - 2);
 	}
 
 	if (strcmp(argv[1], "rm") == 0) {
@@ -34,7 +34,7 @@ bool handleArgs(int argc, char **argv) {
 			return false;
 		}
 
-		return removeGit(argv + 2, argc - 2);
+		return remove_git(argv + 2, argc - 2);
 	}
 
 	printf("Usage: gitpol [check|add|rm] [PATH]\n");
@@ -43,7 +43,7 @@ bool handleArgs(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
-	if (!handleArgs(argc, argv)) return 1;
+	if (!handle_args(argc, argv)) return 1;
 
 	return 0;
 }

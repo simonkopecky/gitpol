@@ -1,8 +1,17 @@
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+bool dir_exists(char *path) {
+	if (path == NULL) return false;
+
+	struct stat s;
+	return stat(path, &s) == 0 && S_ISDIR(s.st_mode);
+}
 
 bool check_git() {
-
+	return true;
 }
 
 bool add_git(char **paths, size_t len) {

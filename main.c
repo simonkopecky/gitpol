@@ -5,6 +5,10 @@
 #include <unistd.h>
 #include <pwd.h>
 
+#define LOCAL_SHARE_DIR "/.local/share/gitpol/"
+#define GIT_LIST_FILE "gitlist"
+#define GIT_LIST_SEPARATOR '\0'
+
 bool dir_exists(char *path) {
 	if (path == NULL) return false;
 

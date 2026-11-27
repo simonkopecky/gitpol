@@ -99,7 +99,33 @@ bool get_path_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 #define path_in_file(path, fptr) get_path_pos(path, fptr, NULL, NULL)
 
 bool add_git(char **paths, size_t len) {
+	char *gitlist_path = get_gitlist_path();
 
+	FILE *fptr;
+	fptr = fopen(gitlist_path, "r+");
+
+	if (fptr == NULL) return false;
+
+	for (size_t i = 0; i < len; i++) {
+		char *abs_path = realpath(paths[i], NULL);
+		if (abs_path == NULL) {
+			fclose(fptr);
+			return false;
+		}
+
+		if (path_in_file(abs_path, fptr)) {
+			continue;
+		}
+
+		fseek(fptr, 0, SEEK_END);
+
+		fprintf(fptr, "%s%c\n", abs_path, '\0');
+
+		fseek(fptr, 0, SEEK_SET);
+	}
+
+	fclose(fptr);
+	return true;
 }
 
 bool remove_git(char **paths, size_t len) {

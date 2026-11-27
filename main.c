@@ -29,6 +29,9 @@ bool add_git(char **paths, size_t len) {
 }
 
 bool remove_git(char **paths, size_t len) {
+}
+
+bool list_git() {
 
 }
 
@@ -56,7 +59,16 @@ bool handle_args(int argc, char **argv) {
 		return remove_git(argv + 2, argc - 2);
 	}
 
-	printf("Usage: gitpol [check|add|rm] [PATH]\n");
+	if (strcmp(argv[1], "list") == 0) {
+		if (argc > 2) {
+			printf("Too many arguments: list takes zero arguments");
+			return false;
+		}
+
+		return list_git();
+	}
+
+	printf("Usage: gitpol [check|add|rm|list] [PATH]\n");
 
 	return false;
 }

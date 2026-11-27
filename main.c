@@ -7,7 +7,8 @@
 #include <pwd.h>
 
 #define LOCAL_SHARE_DIR "/.local/share/gitpol/"
-#define GIT_LIST_FILE "gitlist"
+#define GIT_LIST_FILE_NAME "gitlist"
+#define GIT_LIST_FILE_PATH LOCAL_SHARE_DIR GIT_LIST_FILE_NAME
 #define GIT_LIST_SEPARATOR '\0'
 
 bool dir_exists(char *path) {
@@ -19,6 +20,28 @@ bool dir_exists(char *path) {
 
 char *get_home_path() {
 	return getpwuid(getuid())->pw_dir;
+}
+
+char *append_to_home_path(char *path) {
+	char *home_path = get_home_path();
+
+	if (home_path == NULL) return NULL;
+
+	char *result = malloc(strlen(path) + strlen(home_path) + 1);
+
+	strcpy(result, home_path);
+	strcat(result, path);
+
+	return result;
+
+}
+
+char *get_gitpol_path() {
+	return append_to_home_path(LOCAL_SHARE_DIR);
+}
+
+char *get_gitlist_path() {
+	return append_to_home_path(GIT_LIST_FILE_PATH);
 }
 
 bool check_git() {

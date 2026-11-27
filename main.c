@@ -129,6 +129,29 @@ bool add_git(char **paths, size_t len) {
 }
 
 bool remove_git(char **paths, size_t len) {
+	char *gitlist_path = get_gitlist_path();
+
+	FILE *fptr;
+	fptr = fopen(gitlist_path, "r+");
+
+	if (fptr == NULL) return false;
+
+	for (size_t i = 0; i < len; i++) {
+		char *abs_path = realpath(paths[i], NULL);
+		if (abs_path == NULL) {
+			fclose(fptr);
+			return false;
+		}
+
+		size_t start = 0;
+		size_t end = 0;
+		if (!get_path_pos(abs_path, fptr, &start, &end)) {
+			continue;
+		}
+	}
+
+	fclose(fptr);
+	return true;
 }
 
 bool list_git() {

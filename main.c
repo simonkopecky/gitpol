@@ -48,6 +48,56 @@ bool check_git() {
 	return true;
 }
 
+bool get_path_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
+	if (path == NULL || fptr == NULL) return false;
+
+	size_t path_index = 0;
+	size_t file_index = 0;
+	size_t current_start = 0;
+	bool start_found = false;
+
+	bool paths_match = true;
+	char ch;
+
+	while ((ch = fgetc(fptr)) != EOF) {
+		if (path_index == 0 && ch == '\n') {
+			file_index++;
+			continue;
+		}
+
+		if (!start_found) {
+			current_start = file_index; 
+			start_found = true;
+		}
+
+		if (path[path_index] != ch) {
+			paths_match = false;
+		}
+
+		if (ch == '\0') {
+			if (paths_match) {
+				if (start != NULL) *start = current_start;
+				if (end != NULL) *end = file_index;
+				return true;
+			}
+
+			current_start = 0;
+			paths_match = true;
+			start_found = false;
+			path_index = 0;
+		}
+		else {
+			path_index++;
+		}
+
+		file_index++;
+	}
+
+	return false;
+}
+
+#define path_in_file(path, fptr) get_path_pos(path, fptr, NULL, NULL)
+
 bool add_git(char **paths, size_t len) {
 
 }

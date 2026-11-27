@@ -155,7 +155,23 @@ bool remove_git(char **paths, size_t len) {
 }
 
 bool list_git() {
+	FILE *fptr = open_gitlist_file("r");
 
+	if (fptr == NULL) return false;
+
+	char ch;
+	while ((ch = fgetc(fptr)) != EOF) {
+		if (ch == '\0') {
+			printf("\n");
+			continue;
+		}
+
+		if (ch != '\n') {
+			printf("%c", ch);
+		}
+	}
+
+	return true;
 }
 
 bool handle_args(int argc, char **argv) {
@@ -184,7 +200,7 @@ bool handle_args(int argc, char **argv) {
 
 	if (strcmp(argv[1], "list") == 0) {
 		if (argc > 2) {
-			printf("Too many arguments: list takes zero arguments");
+			printf("Too many arguments: list takes zero arguments\n");
 			return false;
 		}
 

@@ -135,6 +135,45 @@ bool add_git(char **paths, size_t len) {
 	return true;
 }
 
+bool remove_from_file(char *file_name, size_t start, size_t end) {
+	FILE *fptr = fopen(file_name, "r");
+
+	if (fptr == NULL) return false;
+
+	fseek(fptr, 0, SEEK_END);
+	size_t file_size = ftell(fptr);
+	rewind(fptr);
+
+	char *buffer = malloc(file_size);
+
+	if (buffer == NULL) return false;
+
+	if (fread(buffer, sizeof(char), file_size, fptr) != file_size) {
+		free(buffer);
+		return false;
+	}
+
+	FILE *wfptr = fopen(file_name, "w");
+
+	if (wfptr == NULL) {
+		free(buffer);
+		return false;
+	}
+
+	if (fwrite(buffer, sizeof(char), start, wfptr) != start) {
+		fwrite(buffer, sizeof(char), file_size, wfptr);
+		return false;
+	}
+
+	if (fwrite(buffer + end, sizeof(char), file_size - end, wfptr) != file_size - end) {
+		fwrite(buffer + start, sizeof(char), file_size - start, wfptr);
+		return false;
+	}
+
+	free(buffer);
+	return true;
+}
+
 bool remove_git(char **paths, size_t len) {
 	char *gitlist_path = get_gitlist_path();
 

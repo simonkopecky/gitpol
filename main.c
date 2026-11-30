@@ -102,14 +102,10 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 
 #define path_in_file(path, fptr) get_path_line_pos(path, fptr, NULL, NULL)
 
-FILE *open_gitlist_file(const char *mode) {
+bool add_git(char **paths, size_t len) {
 	char *gitlist_path = get_gitlist_path();
 
-	return fopen(gitlist_path, mode);
-}
 
-bool add_git(char **paths, size_t len) {
-	FILE *fptr = open_gitlist_file("r+");
 
 	if (fptr == NULL) return false;
 
@@ -211,7 +207,8 @@ bool remove_git(char **paths, size_t len) {
 }
 
 bool list_git() {
-	FILE *fptr = open_gitlist_file("r");
+	char *gitlist_path = get_gitlist_path();
+	FILE *fptr = fopen(gitlist_path, "r");
 
 	if (fptr == NULL) return false;
 

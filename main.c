@@ -105,9 +105,19 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 bool add_git(char **paths, size_t len) {
 	char *gitlist_path = get_gitlist_path();
 
+	char *local_share_path = append_to_home_path(LOCAL_SHARE_DIR);
 
+	if (!dir_exists(local_share_path)) {
+		mkdir(local_share_path, S_IRWXU);
+	}
 
-	if (fptr == NULL) return false;
+	FILE *fptr = fopen(gitlist_path, "r+");
+
+	if (fptr == NULL) {
+		fptr = fopen(gitlist_path, "w");
+
+		if (fptr == NULL) return false;
+	}
 
 	for (size_t i = 0; i < len; i++) {
 		char *abs_path = realpath(paths[i], NULL);

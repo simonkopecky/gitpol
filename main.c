@@ -177,27 +177,37 @@ bool remove_from_file(char *file_name, size_t start, size_t end) {
 bool remove_git(char **paths, size_t len) {
 	char *gitlist_path = get_gitlist_path();
 
-	FILE *fptr;
-	fptr = fopen(gitlist_path, "r+");
+	FILE *fptr = fopen(gitlist_path, "r");
 
 	if (fptr == NULL) return false;
+
+	bool success = true;
 
 	for (size_t i = 0; i < len; i++) {
 		char *abs_path = realpath(paths[i], NULL);
 		if (abs_path == NULL) {
-			fclose(fptr);
-			return false;
-		}
-
-		size_t start = 0;
-		size_t end = 0;
-		if (!get_path_pos(abs_path, fptr, &start, &end)) {
+			printf("%s is not a path. Skipping...\n", paths[i]);
 			continue;
 		}
+
+		printf("filename: %s\n", abs_path);
+		size_t start = 0;
+		size_t end = 0;
+		if (!get_path_line_pos(abs_path, fptr, &start, &end)) {
+			continue;
+		}
+		printf("%d %d\n", start, end);
+
+		if(!remove_from_file(gitlist_path, start, end)) {
+			success = false;
+			break;
+		}
+
+
 	}
 
 	fclose(fptr);
-	return true;
+	return success;
 }
 
 bool list_git() {

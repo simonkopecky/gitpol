@@ -202,7 +202,7 @@ bool remove_git(char **paths, size_t len) {
 		if (!get_path_line_pos(abs_path, fptr, &start, &end)) {
 			continue;
 		}
-		printf("%d %d\n", start, end);
+		printf("%ld %ld\n", start, end);
 
 		if(!remove_from_file(gitlist_path, start, end)) {
 			success = false;

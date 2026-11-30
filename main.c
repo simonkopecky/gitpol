@@ -48,7 +48,7 @@ bool check_git() {
 	return true;
 }
 
-bool get_path_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
+bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 	if (path == NULL || fptr == NULL) return false;
 
 	size_t path_index = 0;
@@ -77,7 +77,11 @@ bool get_path_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 		if (ch == '\0') {
 			if (paths_match) {
 				if (start != NULL) *start = current_start;
-				if (end != NULL) *end = file_index;
+				if (end != NULL) {
+					char next = fgetc(fptr);
+
+					*end = next == '\n' ? file_index + 1 : file_index;
+				}
 				return true;
 			}
 
@@ -96,13 +100,16 @@ bool get_path_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 	return false;
 }
 
-#define path_in_file(path, fptr) get_path_pos(path, fptr, NULL, NULL)
+#define path_in_file(path, fptr) get_path_line_pos(path, fptr, NULL, NULL)
 
-bool add_git(char **paths, size_t len) {
+FILE *open_gitlist_file(const char *mode) {
 	char *gitlist_path = get_gitlist_path();
 
-	FILE *fptr;
-	fptr = fopen(gitlist_path, "r+");
+	return fopen(gitlist_path, mode);
+}
+
+bool add_git(char **paths, size_t len) {
+	FILE *fptr = open_gitlist_file("r+");
 
 	if (fptr == NULL) return false;
 

@@ -82,6 +82,7 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 
 					*end = next == '\n' ? file_index + 1 : file_index;
 				}
+				fseek(fptr, 0, SEEK_SET);
 				return true;
 			}
 
@@ -97,6 +98,7 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 		file_index++;
 	}
 
+	fseek(fptr, 0, SEEK_SET);
 	return false;
 }
 
@@ -141,14 +143,20 @@ bool add_git(char **paths, size_t len) {
 	return true;
 }
 
+size_t get_file_size(FILE* fptr) {
+	fseek(fptr, 0, SEEK_END);
+	size_t file_size = ftell(fptr);
+	rewind(fptr);
+
+	return file_size;
+}
+
 bool remove_from_file(char *file_name, size_t start, size_t end) {
 	FILE *fptr = fopen(file_name, "r");
 
 	if (fptr == NULL) return false;
 
-	fseek(fptr, 0, SEEK_END);
-	size_t file_size = ftell(fptr);
-	rewind(fptr);
+	size_t file_size = get_file_size(fptr);
 
 	char *buffer = malloc(file_size);
 
@@ -168,26 +176,29 @@ bool remove_from_file(char *file_name, size_t start, size_t end) {
 
 	if (fwrite(buffer, sizeof(char), start, wfptr) != start) {
 		fwrite(buffer, sizeof(char), file_size, wfptr);
-		return false;
+		goto fail;
 	}
 
 	if (fwrite(buffer + end, sizeof(char), file_size - end, wfptr) != file_size - end) {
 		fwrite(buffer + start, sizeof(char), file_size - start, wfptr);
-		return false;
+		goto fail;
 	}
 
 	free(buffer);
+	fclose(fptr);
+	fclose(wfptr);
 	return true;
+
+fail:
+	fclose(wfptr);
+	fclose(fptr);
+	free(buffer);
+	return false;
 }
+
 
 bool remove_git(char **paths, size_t len) {
 	char *gitlist_path = get_gitlist_path();
-
-	FILE *fptr = fopen(gitlist_path, "r");
-
-	if (fptr == NULL) return false;
-
-	bool success = true;
 
 	for (size_t i = 0; i < len; i++) {
 		char *abs_path = realpath(paths[i], NULL);
@@ -196,24 +207,25 @@ bool remove_git(char **paths, size_t len) {
 			continue;
 		}
 
-		printf("filename: %s\n", abs_path);
 		size_t start = 0;
 		size_t end = 0;
-		if (!get_path_line_pos(abs_path, fptr, &start, &end)) {
+
+		FILE *fptr = fopen(gitlist_path, "r");
+		if (fptr == NULL) return false;
+
+		bool path_found = get_path_line_pos(abs_path, fptr, &start, &end);
+		fclose(fptr);
+		if (!path_found) {
 			continue;
 		}
-		printf("%ld %ld\n", start, end);
 
 		if(!remove_from_file(gitlist_path, start, end)) {
-			success = false;
-			break;
+			return false;
 		}
-
 
 	}
 
-	fclose(fptr);
-	return success;
+	return true;
 }
 
 bool list_git() {

@@ -105,11 +105,6 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 	char ch;
 
 	while ((ch = fgetc(fptr)) != EOF) {
-		if (path_index == 0 && ch == '\n') {
-			file_index++;
-			continue;
-		}
-
 		if (!start_found) {
 			current_start = file_index; 
 			start_found = true;
@@ -122,11 +117,7 @@ bool get_path_line_pos(char *path, FILE *fptr, size_t *start, size_t *end) {
 		if (ch == '\0') {
 			if (paths_match) {
 				if (start != NULL) *start = current_start;
-				if (end != NULL) {
-					char next = fgetc(fptr);
-
-					*end = next == '\n' ? file_index + 1 : file_index;
-				}
+				if (end != NULL) *end = file_index + 1;
 				fseek(fptr, 0, SEEK_SET);
 				return true;
 			}
@@ -179,7 +170,7 @@ bool add_git(char **paths, size_t len) {
 
 		fseek(fptr, 0, SEEK_END);
 
-		fprintf(fptr, "%s%c\n", abs_path, '\0');
+		fprintf(fptr, "%s%c", abs_path, '\0');
 
 		fseek(fptr, 0, SEEK_SET);
 	}

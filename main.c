@@ -11,6 +11,8 @@
 #define GIT_LIST_FILE_PATH LOCAL_SHARE_DIR GIT_LIST_FILE_NAME
 #define GIT_LIST_SEPARATOR '\0'
 
+#define INIT_CAP 128
+
 bool dir_exists(char *path) {
 	if (path == NULL) return false;
 
@@ -22,18 +24,24 @@ char *get_home_path() {
 	return getpwuid(getuid())->pw_dir;
 }
 
+char *add_str(char *s1, char *s2) {
+
+	char *result = malloc(strlen(s1) + strlen(s2) + 1);
+
+	strcpy(result, s1);
+	strcat(result, s2);
+
+	return result;
+}
+
 char *append_to_home_path(char *path) {
 	char *home_path = get_home_path();
 
 	if (home_path == NULL) return NULL;
 
-	char *result = malloc(strlen(path) + strlen(home_path) + 1);
-
-	strcpy(result, home_path);
-	strcat(result, path);
+	char *result = add_str(home_path, path);
 
 	return result;
-
 }
 
 char *get_gitpol_path() {
@@ -45,6 +53,43 @@ char *get_gitlist_path() {
 }
 
 bool check_git() {
+	char *gitlist_path = get_gitlist_path();
+	if (gitlist_path == NULL) return NULL;
+
+	FILE *fptr = fopen(gitlist_path, "r");
+	if (fptr == NULL) return NULL;
+
+	size_t index = 0;
+	size_t cap = INIT_CAP;
+	char *path = malloc(cap);
+
+	if (path == NULL) return false;
+
+	char ch;
+	while ((ch = fgetc(fptr)) != EOF) {
+		if (index >= cap) {
+			cap *= 2;
+			char *tmp = realloc(path, cap);
+			if (tmp == NULL) {
+				free(path);
+				return false;
+			}
+
+			path = tmp;
+		}
+
+		path[index] = ch;
+		index++;
+
+		if (ch == '\0') {
+			printf("%s", path);
+			index = 0;
+			continue;
+		}
+	}
+
+	free(path);
+
 	return true;
 }
 

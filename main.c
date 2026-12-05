@@ -5,6 +5,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <pwd.h>
+#include <dirent.h>
+#include <ctype.h>
 
 #define LOCAL_SHARE_DIR "/.local/share/gitpol/"
 #define GIT_LIST_FILE_NAME "gitlist"
@@ -12,6 +14,7 @@
 #define GIT_LIST_SEPARATOR '\0'
 
 #define INIT_CAP 128
+#define GIT_HASH_LEN 40
 
 bool dir_exists(char *path) {
 	if (path == NULL) return false;
@@ -52,6 +55,143 @@ char *get_gitlist_path() {
 	return append_to_home_path(GIT_LIST_FILE_PATH);
 }
 
+char *get_git_hash_from_file(char *file_path) {
+	FILE *fptr = fopen(file_path, "r");
+	if (fptr == NULL) return NULL;
+
+	char *hash = malloc(GIT_HASH_LEN + 1);
+	if (hash == NULL) return NULL;
+	hash[GIT_HASH_LEN] = '\0';
+
+	int i = 0;
+	while (i < GIT_HASH_LEN && (hash[i] = fgetc(fptr)) != EOF) {
+		if (!isalpha(hash[i]) && !isdigit(hash[i]) && hash[i] != '\n') {
+			free(hash);
+			return NULL;
+		}
+
+		i++;
+	}
+
+	if (i < GIT_HASH_LEN) {
+		free(hash);
+		return NULL;
+	}
+
+	return hash;
+}
+
+void compare_remotes(char *repo_path, char *remotes_path, char *branch, char* hash) {
+	struct dirent *remotes_de;  
+	DIR *remotes_dr = opendir(remotes_path);
+
+	if (remotes_dr == NULL) {
+		printf("Coundn't open %s\n", remotes_path);
+		return;
+	}
+
+
+	while ((remotes_de = readdir(remotes_dr)) != NULL) {
+		if (strcmp(remotes_de->d_name, ".") == 0 || strcmp(remotes_de->d_name, "..") == 0) continue;
+
+		char *dir_path = cat_paths(remotes_path, remotes_de->d_name);
+		if (dir_path == NULL || !is_dir(dir_path)) continue;
+
+		struct dirent *de;  
+		DIR *dr = opendir(dir_path);
+
+		if (dr == NULL) {
+			printf("Coundn't open %s\n", dir_path);
+			return;
+		}
+
+		bool header_printed = false;
+
+		while ((de = readdir(dr)) != NULL) {
+			if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) continue;
+			char *file_path = cat_paths(dir_path, de->d_name);
+			if (file_path == NULL || !is_file(file_path)) continue;
+
+			char *remote_hash = get_git_hash_from_file(file_path);
+
+			if (remote_hash == NULL) continue;
+
+			if (strcmp(hash, remote_hash) != 0) {
+				if (!header_printed) {
+					printf("\n%s\n", repo_path);
+					header_printed = true;
+				}
+
+				printf("\tUnpushed changes to %s/%s\n", remotes_de->d_name, de->d_name);
+			}
+		}
+		
+	}
+}
+
+bool git_repo_status(char *path) {
+
+	bool status = false;
+	char *dotgit = add_str(path, "/.git");
+	char *heads = NULL;
+	char *remotes = NULL;
+
+	if (!is_dir(dotgit)) {
+		printf("\nDirectory %s doesn't exist.\n", dotgit);
+		goto cleanup;
+	}
+
+	heads = add_str(dotgit, "/refs/heads");
+	if (heads == NULL) {
+		goto cleanup;
+	}
+	remotes = add_str(dotgit, "/refs/remotes");
+	if (remotes == NULL) {
+		goto cleanup;
+	}
+
+	if (!is_dir(heads)) {
+		printf("\n%s\n", path);
+		printf("\tCorrupted .git folder");
+		goto cleanup;
+	}
+
+	if (!is_dir(remotes)) {
+		printf("\n%s\n", path);
+		printf("\tNo remote found\n");
+		goto cleanup;
+	}
+
+	struct dirent *de;  
+	
+	DIR *dr = opendir(heads);
+
+	if (dr == NULL) {
+		printf("\nCoundn't open %s\n", heads);
+		return false;
+	}
+
+	while ((de = readdir(dr)) != NULL) {
+		char *file_path = cat_paths(heads, de->d_name);
+		if (file_path == NULL || !is_file(file_path)) continue;
+
+		char *hash = get_git_hash_from_file(file_path);
+
+		if (hash == NULL) continue;
+
+		compare_remotes(path, remotes, file_path, hash);
+	}
+
+	status = true;
+
+cleanup:
+	free(dotgit);
+	free(heads);
+	free(remotes);
+
+	return status;
+}
+
 bool check_git() {
 	char *gitlist_path = get_gitlist_path();
 	if (gitlist_path == NULL) return NULL;
@@ -82,7 +222,7 @@ bool check_git() {
 		index++;
 
 		if (ch == '\0') {
-			printf("%s", path);
+			git_repo_status(path);
 			index = 0;
 			continue;
 		}

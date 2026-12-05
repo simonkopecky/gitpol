@@ -37,6 +37,7 @@ char *get_home_path() {
 char *add_str(char *s1, char *s2) {
 
 	char *result = malloc(strlen(s1) + strlen(s2) + 1);
+	if (result == NULL) return NULL;
 
 	strcpy(result, s1);
 	strcat(result, s2);
@@ -322,14 +323,27 @@ bool add_git(char **paths, size_t len) {
 		if (fptr == NULL) return false;
 	}
 
+	size_t *added_paths = malloc(len * sizeof(size_t));
+	size_t added_count = 0;
+
 	for (size_t i = 0; i < len; i++) {
 		char *abs_path = realpath(paths[i], NULL);
+
 		if (abs_path == NULL) {
-			fclose(fptr);
-			return false;
+			printf("Couldn't resolve path %s.\n", paths[i]);
+			continue;
 		}
 
 		if (path_in_file(abs_path, fptr)) {
+			free(abs_path);
+			continue;
+		}
+
+		char *dotgit = cat_paths(abs_path, ".git");
+		if (!is_dir(dotgit)) {
+			printf("%s is not a git repository.\n", abs_path);
+			free(dotgit);
+			free(abs_path);
 			continue;
 		}
 
@@ -338,6 +352,17 @@ bool add_git(char **paths, size_t len) {
 		fprintf(fptr, "%s%c", abs_path, '\0');
 
 		fseek(fptr, 0, SEEK_SET);
+
+		added_paths[added_count] = i;
+		added_count++;
+	}
+
+	if (added_count != 0) {
+		printf("\nAdded git repositories to list:\n");
+	}
+
+	for (size_t i = 0; i < added_count; i++) {
+		printf("\t%s\n", realpath(paths[added_paths[i]], NULL));
 	}
 
 	fclose(fptr);

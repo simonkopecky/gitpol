@@ -16,11 +16,18 @@
 #define INIT_CAP 128
 #define GIT_HASH_LEN 40
 
-bool dir_exists(char *path) {
+bool is_dir(char *path) {
 	if (path == NULL) return false;
 
 	struct stat s;
 	return stat(path, &s) == 0 && S_ISDIR(s.st_mode);
+}
+
+bool is_file(char *path) {
+	if (path == NULL) return false;
+
+	struct stat s;
+	return stat(path, &s) == 0 && S_ISREG(s.st_mode);
 }
 
 char *get_home_path() {
@@ -37,12 +44,30 @@ char *add_str(char *s1, char *s2) {
 	return result;
 }
 
+char *cat_paths(char *p1, char *p2) {
+	char *result = NULL;
+	size_t l1 = strlen(p1);
+
+	if (p1[l1 - 1] != '/' && p2[0] != '/') {
+		result = add_str(p1, "/");
+		result = add_str(result, p2);
+	}
+	else if (p1[l1 - 1] == '/' && p2[0] == '/') {
+		result = add_str(p1, p2 + 1);
+	}
+	else {
+		result = add_str(p1, p2);
+	}
+
+	return result;
+}
+
 char *append_to_home_path(char *path) {
 	char *home_path = get_home_path();
 
 	if (home_path == NULL) return NULL;
 
-	char *result = add_str(home_path, path);
+	char *result = cat_paths(home_path, path);
 
 	return result;
 }
@@ -285,7 +310,7 @@ bool add_git(char **paths, size_t len) {
 
 	char *local_share_path = append_to_home_path(LOCAL_SHARE_DIR);
 
-	if (!dir_exists(local_share_path)) {
+	if (!is_dir(local_share_path)) {
 		mkdir(local_share_path, S_IRWXU);
 	}
 
